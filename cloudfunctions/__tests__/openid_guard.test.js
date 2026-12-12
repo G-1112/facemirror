@@ -30,6 +30,7 @@ const CASES = [
   ["getPractice", { recordId: "r1" }],
   ["updateTranscript", { recordId: "r1", transcript: "x" }],
   ["getHistory", {}],
+  ["deletePractice", { recordId: "r1" }],
   ["genQuestions", { fileID: "cloud://x", scene: "interview" }],
   ["getQuestions", { scene: "interview" }],
 ];

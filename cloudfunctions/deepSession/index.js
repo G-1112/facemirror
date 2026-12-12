@@ -4,6 +4,7 @@
 //   update  更新简历解析结果 / 岗位 / 能力标准
 //   get     读取会话（续答用：页面每次 onShow 都拉一次）
 //   answer  提交单题答案 → 同步做单题评分 → 保存 → 返回评分
+//   delete  删除本人会话及关联简历原文件
 //
 // 设计要点：
 // 1. **跨页状态全部落在云端 interviews 集合**，不依赖页面栈 → 中途退出/被杀掉可续答。
@@ -21,6 +22,53 @@ const _ = db.command;
 const COL = "interviews";
 const MAX_QUESTIONS = 20;
 const DEFAULT_ANSWER_SEC = 120;
+
+function checkedResumeFileID(value, openid) {
+  if (value === undefined || value === null || value === "") return "";
+  if (typeof value !== "string") return null;
+  const fileID = value.trim();
+  if (!fileID || fileID.length > 512 || !fileID.startsWith("cloud://") || !fileID.includes(`/resumes/${openid}/`)) {
+    return null;
+  }
+  return fileID;
+}
+
+function isAlreadyAbsent(value) {
+  const message = String((value && (value.errMsg || value.errmsg || value.message)) || value || "");
+  return /not\s*found|not\s*exist|does\s*not\s*exist|no\s*such\s*key|nosuchkey|文件不存在|文件已删除|对象不存在|资源不存在/i.test(message);
+}
+
+/** 会话历史上绑定过的本人简历；兼容只有 resumeFileID 的旧记录。 */
+function sessionResumeFileIDs(doc, openid) {
+  const candidates = [
+    ...(Array.isArray(doc.resumeFileIDs) ? doc.resumeFileIDs : []),
+    doc.resumeFileID,
+  ];
+  const ids = [...new Set(candidates
+    .filter((v) => typeof v === "string")
+    .map((v) => v.trim())
+    .filter(Boolean))];
+  return ids.every((id) => checkedResumeFileID(id, openid) === id) ? ids : null;
+}
+
+/** 批量删除本人简历；部分失败时保留数据库记录，重试可越过“文件已不存在”。 */
+async function deleteOwnedResumeFiles(fileIDs) {
+  if (!fileIDs.length) return { ok: true, count: 0 };
+  try {
+    const deleted = await cloud.deleteFile({ fileList: fileIDs });
+    const items = deleted && Array.isArray(deleted.fileList) ? deleted.fileList : [];
+    const failed = fileIDs.filter((fileID) => {
+      const item = items.find((x) => x && x.fileID === fileID) || (fileIDs.length === 1 ? items[0] : null);
+      return !item || (Number(item.status) !== 0 && !isAlreadyAbsent(item));
+    });
+    if (failed.length) return { ok: false, count: fileIDs.length - failed.length };
+    return { ok: true, count: fileIDs.length };
+  } catch (e) {
+    if (isAlreadyAbsent(e)) return { ok: true, count: fileIDs.length };
+    console.warn("删除本人简历文件失败:", String((e && (e.errMsg || e.message)) || e));
+    return { ok: false, count: 0 };
+  }
+}
 
 /**
  * 从异常里提取错误码（errCode / errcode / errMsg 里的数字）。
@@ -111,14 +159,28 @@ exports.main = async (event) => {
   const action = String(event.action || "");
   const now = Date.now();
 
+  // ------------------------------------------------------- deleteResume
+  // 上传成功但解析失败、或尚未绑定会话就换文件时，前端可主动清理孤儿文件。
+  if (action === "deleteResume") {
+    const resumeFileID = checkedResumeFileID(event.resumeFileID, OPENID);
+    if (!resumeFileID) return { error: "简历文件归属校验失败，无法删除" };
+    const result = await deleteOwnedResumeFiles([resumeFileID]);
+    if (!result.ok) return { error: "简历原文件清理失败，请稍后重试", ok: false };
+    return { ok: true, resumeDeleted: true };
+  }
+
   // ---------------------------------------------------------------- create
   if (action === "create") {
+    const resumeFileID = checkedResumeFileID(event.resumeFileID, OPENID);
+    if (resumeFileID === null) return { error: "简历文件归属校验失败，请重新上传" };
     try {
       const res = await db.collection(COL).add({
         data: {
           openid: OPENID,
           status: "draft",
           resume: null,
+          resumeFileID,
+          resumeFileIDs: resumeFileID ? [resumeFileID] : [],
           job: null,
           competency: null,
           questions: [],
@@ -149,6 +211,14 @@ exports.main = async (event) => {
     //   MongoDB 撞上父字段为 null 时抛
     //   「Cannot create field 'xxx' in element {resume: null}」→ multiple write
     //   errors → -502001。_.set 指令 = 整体替换该字段，不做点路径展开，绕开此坑。
+    if (event.resumeFileID !== undefined) {
+      const resumeFileID = checkedResumeFileID(event.resumeFileID, OPENID);
+      if (resumeFileID === null) return { error: "简历文件归属校验失败，请重新上传" };
+      const history = sessionResumeFileIDs(doc, OPENID);
+      if (history === null) return { error: "会话中的历史简历归属异常，请先联系维护者处理" };
+      patch.resumeFileID = _.set(resumeFileID);
+      patch.resumeFileIDs = _.set([...new Set([...history, resumeFileID].filter(Boolean))]);
+    }
     if (event.resume !== undefined) patch.resume = _.set(event.resume);
     if (event.job !== undefined) patch.job = _.set(event.job);
     if (event.competency !== undefined) patch.competency = _.set(event.competency);
@@ -183,6 +253,33 @@ exports.main = async (event) => {
       currentIndex: doc.currentIndex || 0,
       report: doc.report || null,
     };
+  }
+
+  // ---------------------------------------------------------------- delete
+  if (action === "delete") {
+    const loaded = await loadOwned(event.interviewId, OPENID);
+    if (loaded.error) return { error: loaded.error };
+    const doc = loaded.doc;
+    const fileIDs = sessionResumeFileIDs(doc, OPENID);
+    if (fileIDs === null) return { error: "会话中的简历归属异常，记录仍保留，请联系维护者处理" };
+    const result = await deleteOwnedResumeFiles(fileIDs);
+    if (!result.ok) {
+      return { error: "简历原文件删除失败，面试记录仍保留，请直接重试", resumeDeleted: false };
+    }
+    const resumeDeleted = fileIDs.length > 0;
+    try {
+      const removed = await db.collection(COL).doc(doc._id).remove();
+      if (!removed.stats || Number(removed.stats.removed) !== 1) {
+        return { error: resumeDeleted ? "简历已删除，记录删除失败，请直接重试" : "面试记录删除失败，请重试", resumeDeleted };
+      }
+      return { ok: true, interviewId: doc._id, resumeDeleted };
+    } catch (e) {
+      console.error("删除深度面试记录失败:", e.message);
+      return {
+        error: resumeDeleted ? "简历已删除，记录删除失败，请直接重试" : describeDbError(e, "删除失败，请重试"),
+        resumeDeleted,
+      };
+    }
   }
 
   // ---------------------------------------------------------------- answer

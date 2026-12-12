@@ -43,6 +43,20 @@
 .btn-hover {
   opacity: 0.8;
 }
+.privacy-card {
+  margin-top: 20rpx;
+  border: 1rpx solid #fee2e2;
+}
+.privacy-tip {
+  margin-bottom: 20rpx;
+  color: #6b7280;
+}
+.btn-danger {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1rpx solid #fecdd3;
+  font-size: 28rpx;
+}
 
 /* ---- 总分 ---- */
 .score-row {

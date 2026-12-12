@@ -106,6 +106,14 @@ function makeCollection(store, name, state) {
           }
           return { stats: { updated: 1 } };
         },
+        async remove() {
+          checkExists();
+          if (state.removeError) throw new Error("mock database remove failed");
+          const index = coll.findIndex((x) => x._id === id);
+          if (index < 0) return { stats: { removed: 0 } };
+          coll.splice(index, 1);
+          return { stats: { removed: 1 } };
+        },
         // doc().set()：upsert（存在则更新，不存在则创建），支持原子指令
         async set({ data }) {
           checkExists();
@@ -152,6 +160,10 @@ function resetMocks(state) {
   state.openid = "";
   state.sent = [];
   state.warnings = [];
+  state.deletedFiles = [];
+  state.deleteFileError = false;
+  state.deleteFileNotFound = false;
+  state.removeError = false;
   // missingCollections：模拟「集合未创建」（访问时抛 -502005）
   state.missingCollections = new Set();
   // modules：npm 依赖桩（如 "pdf-parse"），key 为模块名，value 为 require 返回值
@@ -169,6 +181,10 @@ function loadFunction(fnName, opts = {}) {
     openid: opts.OPENID || "",
     sent: [],
     warnings: [],
+    deletedFiles: [],
+    deleteFileError: false,
+    deleteFileNotFound: false,
+    removeError: false,
     // 模拟「集合未创建」：测试里 state.missingCollections.add("interviews")
     missingCollections: new Set(),
     // npm 依赖桩：state.modules["pdf-parse"] = async (buf) => ({ text: "..." })
@@ -204,6 +220,19 @@ function loadFunction(fnName, opts = {}) {
     },
     getWXContext() {
       return { OPENID: state.openid };
+    },
+    async deleteFile({ fileList }) {
+      if (state.deleteFileError) {
+        const e = new Error("mock storage delete failed");
+        e.errMsg = "cloud.deleteFile:fail mock storage delete failed";
+        throw e;
+      }
+      const files = Array.isArray(fileList) ? fileList : [];
+      state.deletedFiles.push(...files);
+      if (state.deleteFileNotFound) {
+        return { fileList: files.map((fileID) => ({ fileID, status: -1, errMsg: "file not exist" })) };
+      }
+      return { fileList: files.map((fileID) => ({ fileID, status: 0, errMsg: "" })) };
     },
     async getTempFileURL({ fileList }) {
       return { fileList: fileList.map((f) => ({ fileID: f, tempFileURL: `https://cdn/${f}` })) };

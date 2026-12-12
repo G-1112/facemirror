@@ -1,5 +1,5 @@
 // 历史记录页（FR-12）
-import { getHistory, showCallError, errorText } from "../../utils/api";
+import { deletePractice, getHistory, showCallError, errorText } from "../../utils/api";
 
 const SCENE_LABEL: Record<string, string> = {
   interview: "模拟面试",
@@ -41,6 +41,8 @@ Page({
 
   // 页面是否仍存活：load() 是异步链，用户中途退出后不应再 setData
   alive: true,
+  // 删除防重入只留在 JS 状态，不使用 disabled，失败后允许立即重试。
+  deleting: new Set<string>(),
 
   onLoad() {
     this.load();
@@ -171,6 +173,49 @@ Page({
   onTapItem(e: WechatMiniprogram.TouchEvent) {
     const id = e.currentTarget.dataset.id as string;
     wx.navigateTo({ url: `/pages/result/result?recordId=${id}` });
+  },
+
+  /** 删除本人记录及关联音频；取消、失败、成功均释放防重入锁。 */
+  async onDeleteItem(e: WechatMiniprogram.TouchEvent) {
+    const id = String(e.currentTarget.dataset.id || "");
+    if (!id) return;
+    if (this.deleting.has(id)) {
+      wx.showToast({ title: "正在删除，请稍候", icon: "none" });
+      return;
+    }
+
+    this.deleting.add(id);
+    const confirmed = await new Promise<boolean>((resolve) => {
+      wx.showModal({
+        title: "删除这条练习？",
+        content: "将同时删除云端录音与评估报告，操作不可恢复。",
+        confirmText: "删除",
+        confirmColor: "#dc2626",
+        success: (res) => resolve(!!res.confirm),
+        fail: () => resolve(false),
+      });
+    });
+    if (!confirmed || !this.alive) {
+      this.deleting.delete(id);
+      return;
+    }
+
+    try {
+      await deletePractice(id);
+      if (!this.alive) return;
+      const list = this.data.list.filter((it) => it._id !== id);
+      const total = Math.max(0, this.data.total - 1);
+      this.setData({ list, total, hasMore: list.length < total });
+      this.applyFilter(list);
+      this.computeStats(list);
+      wx.showToast({ title: "已删除", icon: "success" });
+      // 删掉了当前页唯一记录但服务端仍有下一页时，主动刷新，避免误显示“没有记录”。
+      if (!list.length && total > 0) this.onRetry();
+    } catch (err: any) {
+      if (this.alive) showCallError(err, "删除失败，请重试");
+    } finally {
+      this.deleting.delete(id);
+    }
   },
 
   /**

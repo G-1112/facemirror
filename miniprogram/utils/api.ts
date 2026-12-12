@@ -443,6 +443,11 @@ export function getHistory(payload: { page?: number; pageSize?: number }): Promi
   return call("getHistory", payload);
 }
 
+/** 删除本人一条练习记录；若记录含音频，云端会先删除音频再删除数据库记录。 */
+export function deletePractice(recordId: string): Promise<{ ok: boolean; recordId: string; audioDeleted: boolean }> {
+  return call("deletePractice", { recordId });
+}
+
 /** 订阅消息授权（报告完成通知）。
  *  模板 ID 在 utils/config.ts 配置；未配置时直接返回 false（不弹授权框），
  *  finalize 云函数的推送会因无授权而静默失败，不影响主流程。
@@ -490,15 +495,21 @@ export function genDeepQuestions(payload: {
   return call("genDeepQuestions", payload, { timeoutMs: CALL_TIMEOUT_LLM_MS });
 }
 
-/** 创建深度面试会话（返回 interviewId） */
-export function createDeepSession(): Promise<{ interviewId: string }> {
-  return call("deepSession", { action: "create" });
+/** 创建深度面试会话；绑定本人简历文件，供后续主动删除时联动清理 */
+export function createDeepSession(resumeFileID?: string): Promise<{ interviewId: string }> {
+  return call("deepSession", { action: "create", resumeFileID });
+}
+
+/** 删除尚未绑定会话的本人简历原文件（解析失败 / 换文件时使用） */
+export function deleteResumeFile(fileID: string): Promise<{ ok: boolean; resumeDeleted: boolean }> {
+  return call("deepSession", { action: "deleteResume", resumeFileID: fileID });
 }
 
 /** 保存会话（简历解析结果 / 岗位 / 能力标准 / 题目） */
 export function updateDeepSession(payload: {
   interviewId: string;
   resume?: ResumeProfile;
+  resumeFileID?: string;
   job?: JobProfile;
   competency?: CompetencyModel;
   questions?: InterviewQuestion[];
@@ -537,6 +548,11 @@ export function submitDeepAnswer(payload: {
 }> {
   // answer 动作在服务端同步做单题评分（LLM），其余动作是纯数据库操作
   return call("deepSession", { action: "answer", ...payload }, { timeoutMs: CALL_TIMEOUT_LLM_MS });
+}
+
+/** 删除本人深度面试会话及已关联的简历原文件 */
+export function deleteDeepSession(interviewId: string): Promise<{ ok: boolean; resumeDeleted: boolean }> {
+  return call("deepSession", { action: "delete", interviewId });
 }
 
 /** 生成深度面试总结（雷达 + 优势短板 + 优化建议） */

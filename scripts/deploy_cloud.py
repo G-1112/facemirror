@@ -42,6 +42,7 @@ ORDER = [
     "submitPractice",  # 写 practices
     "getPractice",
     "getHistory",
+    "deletePractice", # 删除本人记录及云端音频
     "updateTranscript",
     "asr",             # 依赖腾讯云凭证，失败走人工输入
     "analyze",         # 依赖 LLM，失败降级 mock

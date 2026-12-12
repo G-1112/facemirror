@@ -35,9 +35,34 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.history-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
 .history-date {
   font-size: 22rpx;
   color: #9ca3af;
+}
+.history-delete {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 16rpx;
+  min-width: 88rpx;
+  height: 56rpx;
+  line-height: 56rpx;
+  border-radius: 28rpx;
+  background: #fff;
+  color: #b91c1c;
+  font-size: 22rpx;
+  border: 1rpx solid #fecaca;
+}
+.history-delete::after {
+  border: 0;
+}
+.history-delete-hover {
+  background: #fef2f2;
 }
 
 .load-more {

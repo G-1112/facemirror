@@ -23,9 +23,10 @@ facemirror/
 │   ├── utils/               # api.ts / expression.ts / recorder.ts / config.ts
 │   │                        # + interview.ts（深度面试共享类型与常量）
 │   └── app.ts / app.json
-├── cloudfunctions/          # 云函数（Node.js，18 个）
+├── cloudfunctions/          # 云函数（Node.js，本地 19 个；deletePractice 与新版 deepSession 待云端部署）
 │   ├── login / submitPractice / asr / analyze / finalize
 │   ├── genQuestions / getPractice / getQuestions / getHistory / updateTranscript
+│   ├── deletePractice       # 删除本人练习记录及关联云端音频
 │   ├── parseResume / analyzeJob / genDeepQuestions / deepSession / deepAnalyze  # 深度面试
 │   ├── quizDraw / quizScore  # 刷题抽题与判分
 │   └── getWxacode  # 分享海报小程序码（FR-11，wxacode.getUnlimited）
@@ -59,7 +60,7 @@ facemirror/
 
 ### 1.5 本地类型检查（可选）
 
-仓库已提交 `package-lock.json`（根目录 + 18 个云函数各一份），
+仓库已提交 `package-lock.json`（根目录 + 19 个云函数各一份），
 用 `npm ci` 可**严格按锁文件**安装，保证与作者环境一致：
 
 ```bash
@@ -155,6 +156,8 @@ python scripts/verify_cloud_deploy.py    # ★部署验证：download 云端代�
 > ⚠️ **别再把 `-504002` 当成"云函数未部署"**。2026-10-26 用开发者工具 CLI 实测：
 > 本项目 **18 个云函数全部已部署且状态 `Active`**（`updateTranscript` / `getWxacode` timeout 20 / `analyze` / `quizScore` / `analyzeJob` / `parseResume` / `genQuestions` / `genDeepQuestions` / `deepSession` / `deepAnalyze` timeout 60 /
 > runtime Nodejs16.13，依赖 `wx-server-sdk ~2.6.3` 完整）。
+>
+> **国赛新增/修改函数待部署（2026-12-04）**：`deletePractice` 与加入深度会话删除的 `deepSession` 已完成本地安全与页面回归，但尚未执行云端部署；因此历史快照是 18 个 Active，本地源码现为 19 个。部署后必须用 `scripts/verify_cloud_deploy.py` 回读校验，不能把本地文件数写成云端 Active 数。
 > 所以 `-504002` 一律按「**云函数内部抛了异常**」处理 —— 去 `message:` 字段和云函数日志里找真因。
 >
 > **📌 本项目实例（2026-10-26）**：`updateTranscript` 报 `-504002`，
@@ -486,14 +489,17 @@ this._guard.dispose();
 | 测试 | 覆盖 | 场景 / 断言 |
 |---|---|---|
 | `tests/nav_guard.test.js` | 守卫本身（自动过期 / dispose / 可控时钟边界） | 7 场景 / 16 断言 |
-| `tests/index_start_button.test.js` | 首页按钮可点性 + WXML 铁律 | 6 场景 / 20 断言 |
+| `tests/history_delete.test.js` | 历史记录删除：取消 / 成功 / 失败重试 / 重复点击 | 6 断言 |
+| `tests/index_start_button.test.js` | 首页按钮可点性 + WXML 铁律 | 6 场景 / 21 断言 |
 | `tests/question_go_button.test.js` | 出题页「去作答」+「换一题」+ 业务前置分流 | 7 场景 / 29 断言 |
 | `tests/share_poster_save_button.test.js` | 海报「保存到相册」**成功/失败/销毁三条解锁路径** | 7 场景 / 13 断言 |
 | `tests/record_state_machine.test.js` | 录音页 8 态状态机（每个状态的出口 + 失败路径自愈） | 13 场景 / 48 断言 |
-| `tests/deep_flow.test.js` | 深度面试全链路（出题补齐 / 会话状态机 / 越权 / 三页状态机 / 草稿保护 / 集合缺失可操作报错） | 17 场景 / 132 断言 |
+| `tests/deep_flow.test.js` | 深度面试全链路（出题补齐 / 会话状态机 / 越权 / 简历文件替换与级联删除 / 三页状态机 / 草稿保护 / 集合缺失可操作报错） | 18 场景 / 152 断言 |
+| `tests/deep_delete.test.js` | 深度报告删除入口、独立本人文件清理、API 路由、文件归属、失败恢复与防重入源码链路 | 12 断言 |
 
-> 全量口径：`npm test` → **13 个测试文件 / 518 条断言 / 97 个场景**，失败 0（2026-11-17 实测；
-> 旧口径 503/96 是 2026-10-27 快照，之后新增了分享海报等用例）；
+> 全量口径：`npm test` → **16 个测试文件 / 591 条断言 / 98 个场景**，失败 0（2026-12-04 最终复测）。
+> 其中云函数安全回归 48 项、OPENID 守卫 8 项。`deletePractice` 覆盖本人删除、他人记录拒绝、音频删除失败留记录、数据库失败不伪报成功与幂等重试；`deepSession` 覆盖他人简历绑定/记录删除拒绝、独立本人文件清理、历史替换文件清单、关联文件失败留记录、数据库失败后重试及旧会话兼容。
+> 旧口径 581 / 563 / 518 断言均为历史快照，不得再作为当前数据引用。
 > 数字可用 `node scripts/count_assertions.js` 一键复现（脚本直接读 `package.json` 的
 > test 列表，不会与实际测试文件漂移）。
 >
@@ -626,10 +632,11 @@ start:fail api scope is not declared in the privacy agreement   // errno 112
 | **访问你的麦克风** | 用于录制你在本小程序中的面试/答辩/课堂展示作答音频，作为语音识别输入转写为文字，并据此生成表达力评估报告。录音保存在你的微信云开发空间，并传输至腾讯云语音识别服务完成转写。 |
 | **使用你的相册（仅写入）** | 用于将本次评估结果生成的分享海报（雷达图、总分与改进建议）保存到你的手机相册，供你自行留存或分享。本小程序不会读取你相册中的任何内容。 |
 
-**写文案的三条硬约束（与本仓库代码一一核实过）**：
-1. **不要写"仅本次使用后即删除"** —— 代码里**没有删除音频的逻辑**
-   （`cloudfunctions/` 全量 grep 只有 `updateTranscript` 里的 `_.remove()`，删的是 `report` 字段）。
-   音频实际长期保存在云存储 `audio/` 路径下。
+**写文案的三条硬约束（与 2026-12-04 本地代码核实）**：
+1. **不要写“仅本次使用后即删除”** —— 当前不是自动即时删除。
+   已新增 `deletePractice` 与历史页「删除」入口：本人可主动删除一条练习记录及其关联云端音频；他人记录由服务端 OPENID 归属校验拒绝，音频删除失败时保留记录供重试；若音频已删而数据库失败，明确的“文件不存在”响应按幂等成功处理，可继续重试清理记录，其他异常仍 fail-closed。
+   深度报告页也已新增“删除面试记录”：`deepSession` 校验本人会话与 `resumeFileID` 归属，先删关联简历文件再删 `interviews` 记录，并支持文件不存在后的幂等重试。未保存文件 ID 的旧会话只能删除数据库记录，不能宣称历史孤儿文件已清理。
+   上述函数/改动**均尚未云端部署**，真机验证前不得宣称线上已生效；未删除的音频与简历仍保存在云存储中。
 2. **腾讯云 ASR 要如实写出** —— 与 README §技术栈、`docs/作品说明文档.md` 已披露的一致；
    若后台另有「第三方处理者 / 共享」章节，按实际情况一并填写。
 3. **相册是纯写入** —— `miniprogram/` 全量只有 `wx.saveImageToPhotosAlbum`，

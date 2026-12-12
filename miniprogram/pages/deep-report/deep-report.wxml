@@ -106,5 +106,12 @@
         <view class="pq-line pq-miss" wx:if="{{item.missed}}">✗ {{item.missed}}</view>
       </view>
     </view>
+
+    <!-- 隐私与数据权利 -->
+    <view class="card privacy-card">
+      <view class="card-title">隐私与记录管理</view>
+      <view class="para privacy-tip">不再需要本次练习时，可删除面试记录及已关联的简历原文件。旧会话若未记录文件 ID，只能删除记录。</view>
+      <button class="btn btn-danger" bindtap="onDelete" hover-class="btn-hover">{{deleting ? "正在删除…" : "删除本次面试"}}</button>
+    </view>
   </block>
 </view>

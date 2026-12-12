@@ -256,6 +256,7 @@ const baseApiStub = () => ({
     toasts.push({ title: msg });
   },
   errorText: (e, fallback) => (e && e.message) || fallback || "操作失败",
+  deleteResumeFile: async () => ({ ok: true, resumeDeleted: true }),
 });
 
 // ================================================================ A. 云函数层
@@ -514,6 +515,61 @@ async function testCloud() {
     check("重复调用幂等（不重新生成）", JSON.stringify(r2.report) === JSON.stringify(r1.report));
   }
 
+  console.log("\n场景 A6b：深度会话删除（归属 / 简历联动 / 失败重试 / 旧会话兼容）");
+  {
+    const ds = loadFunction("deepSession", { OPENID: "o_delete" });
+    const other = loadFunction("deepSession", { OPENID: "o_other" });
+    const ownFile = "cloud://env/resumes/o_delete/1-resume.txt";
+    const bad = await ds.main({ action: "create", resumeFileID: "cloud://env/resumes/o_other/1-resume.txt" });
+    check("创建时拒绝绑定他人简历文件", !!bad.error, JSON.stringify(bad));
+
+    const created = await ds.main({ action: "create", resumeFileID: ownFile });
+    const id = created.interviewId;
+    check("新会话保存本人简历文件 ID", !!id && ds.state.store.interviews[0].resumeFileID === ownFile, JSON.stringify(created));
+    other.state.store.interviews = ds.state.store.interviews;
+    const denied = await other.main({ action: "delete", interviewId: id });
+    check("他人删除被 OPENID 归属拒绝", !!denied.error, JSON.stringify(denied));
+    check("越权尝试后记录仍保留", ds.state.store.interviews.length === 1);
+
+    ds.state.deleteFileError = true;
+    const storageFailed = await ds.main({ action: "delete", interviewId: id });
+    check("简历删除失败时不伪报成功", !!storageFailed.error && ds.state.store.interviews.length === 1, JSON.stringify(storageFailed));
+
+    ds.state.deleteFileError = false;
+    ds.state.removeError = true;
+    const dbFailed = await ds.main({ action: "delete", interviewId: id });
+    check("简历已删但数据库失败时提示直接重试", dbFailed.resumeDeleted === true && /直接重试/.test(dbFailed.error), JSON.stringify(dbFailed));
+    ds.state.removeError = false;
+    ds.state.deleteFileNotFound = true;
+    const retry = await ds.main({ action: "delete", interviewId: id });
+    check("文件不存在的重试可完成记录清理", retry.ok === true && ds.state.store.interviews.length === 0, JSON.stringify(retry));
+    check("两次删除均只针对本人简历文件", ds.state.deletedFiles.length === 2 && ds.state.deletedFiles.every((f) => f === ownFile), JSON.stringify(ds.state.deletedFiles));
+
+    const legacy = await ds.main({ action: "create" });
+    const legacyDeleted = await ds.main({ action: "delete", interviewId: legacy.interviewId });
+    check("无文件 ID 的旧会话可删除记录", legacyDeleted.ok === true && legacyDeleted.resumeDeleted === false, JSON.stringify(legacyDeleted));
+
+    const orphan = "cloud://env/resumes/o_delete/orphan-resume.txt";
+    const beforeOrphan = ds.state.deletedFiles.length;
+    const orphanDenied = await other.main({ action: "deleteResume", resumeFileID: orphan });
+    check("独立清理拒绝删除他人简历", !!orphanDenied.error && ds.state.deletedFiles.length === beforeOrphan, JSON.stringify(orphanDenied));
+    const orphanDeleted = await ds.main({ action: "deleteResume", resumeFileID: orphan });
+    check("解析失败留下的本人文件可独立清理", orphanDeleted.ok === true && ds.state.deletedFiles.at(-1) === orphan, JSON.stringify(orphanDeleted));
+
+    ds.state.deleteFileNotFound = false;
+    const replacement = "cloud://env/resumes/o_delete/2-resume.txt";
+    const multi = await ds.main({ action: "create", resumeFileID: ownFile });
+    const updated = await ds.main({ action: "update", interviewId: multi.interviewId, resumeFileID: replacement });
+    const stored = ds.state.store.interviews.find((x) => x._id === multi.interviewId);
+    check("替换简历后保留完整本人文件清单", updated.ok === true && stored.resumeFileID === replacement
+      && JSON.stringify(stored.resumeFileIDs) === JSON.stringify([ownFile, replacement]), JSON.stringify(stored));
+    const beforeMulti = ds.state.deletedFiles.length;
+    const multiDeleted = await ds.main({ action: "delete", interviewId: multi.interviewId });
+    const multiFiles = ds.state.deletedFiles.slice(beforeMulti);
+    check("删除会话会清理当前与历史简历文件", multiDeleted.ok === true
+      && multiFiles.length === 2 && multiFiles.includes(ownFile) && multiFiles.includes(replacement), JSON.stringify(multiFiles));
+  }
+
   console.log("\n场景 A7：简历解析（格式白名单 / 归属校验 / 降级）");
   {
     const { main, state } = loadFunction("parseResume", { OPENID: "o_res" });
@@ -732,11 +788,16 @@ async function testFrontend() {
     check("提示先分析岗位", ui.toasts.some((t) => t.title.includes("岗位")), JSON.stringify(ui.toasts));
   }
 
-  console.log("\n场景 B3：★上传解析失败 → loading flag 全部归位 + 有错误提示");
+  console.log("\n场景 B3：★上传解析失败 → loading flag 全部归位 + 清理新文件 + 保留旧状态");
   {
+    const deleted = [];
     const api = Object.assign(baseApiStub(), {
       parseResume: async () => {
         throw new Error("简历解析失败：文件无法读取");
+      },
+      deleteResumeFile: async (fileID) => {
+        deleted.push(fileID);
+        return { ok: true, resumeDeleted: true };
       },
       analyzeJob: async () => ({ competency: COMPETENCY }),
       genDeepQuestions: async () => ({ questions: makeQuestions(MIN_Q), coverage: {}, source: "ai", countWarning: "" }),
@@ -744,6 +805,8 @@ async function testFrontend() {
       updateDeepSession: async () => ({ ok: true }),
     });
     const { inst } = loadPage("resume", api, { query: {} });
+    const oldFile = "cloud://env/resumes/o_test/old-resume.txt";
+    inst.setData({ resumeFileID: oldFile, resume: RESUME, step: "review" });
     await inst.uploadAndParse({ name: "r.txt", path: "/tmp/r.txt" });
     await flush();
 
@@ -751,7 +814,21 @@ async function testFrontend() {
     check("parsing 已归位", inst.data.parsing === false, String(inst.data.parsing));
     check("loadFailed 置位（有可操作出口）", inst.data.loadFailed === true, String(inst.data.loadFailed));
     check("errorMsg 有内容", !!(inst.data.errorMsg && inst.data.errorMsg.trim()), inst.data.errorMsg);
-    check("未进入 review 步骤", inst.data.step === "upload", inst.data.step);
+    check("失败时清理刚上传的文件", deleted.length === 1 && deleted[0].includes("/1-resume.txt"), JSON.stringify(deleted));
+    check("失败时不覆盖旧文件 ID 与旧简历", inst.data.resumeFileID === oldFile && inst.data.step === "review", inst.data.resumeFileID);
+  }
+
+  console.log("\n场景 B3b：清理失败必须显式披露，不能伪报已删除");
+  {
+    const api = Object.assign(baseApiStub(), {
+      parseResume: async () => { throw new Error("解析失败"); },
+      deleteResumeFile: async () => { throw new Error("存储不可用"); },
+    });
+    const { inst } = loadPage("resume", api, { query: {} });
+    await inst.uploadAndParse({ name: "r.txt", path: "/tmp/r.txt" });
+    await flush();
+    check("清理失败文案进入错误状态", (inst.data.errorMsg || "").includes("清理失败"), inst.data.errorMsg);
+    check("清理失败后仍保留可操作失败状态", inst.data.loadFailed === true, String(inst.data.loadFailed));
   }
 
   console.log("\n场景 B4：★看门狗超时 → 所有 loading flag 归位");
@@ -1046,7 +1123,7 @@ async function main() {
   await testFrontend();
   console.log("\n" + "=".repeat(56));
   if (failed === 0) {
-    console.log("全部通过：17 个场景均符合预期");
+    console.log("全部通过：18 个场景均符合预期");
   } else {
     console.log("失败 " + failed + " 项");
   }

@@ -1,6 +1,6 @@
 // 深度面试 · 总结报告
 // 复用 components/radar-chart 组件（原生 Canvas，6 维能力雷达）
-import { getDeepSession, deepAnalyze, showCallError, errorText } from "../../utils/api";
+import { getDeepSession, deepAnalyze, deleteDeepSession, showCallError, errorText } from "../../utils/api";
 import { createNavGuard, NavGuard } from "../../utils/nav-guard";
 import { DeepReport, DEEP_DIMENSIONS, formatDuration } from "../../utils/interview";
 
@@ -83,6 +83,7 @@ Page({
   data: {
     loading: true,
     analyzing: false,
+    deleting: false,
     loadFailed: false,
     errorMsg: "",
     interviewId: "",
@@ -157,6 +158,38 @@ Page({
       wx.hideLoading();
       if (this.alive) this.setData({ analyzing: false });
     }
+  },
+
+  onDelete() {
+    if (this.data.deleting) {
+      wx.showToast({ title: "正在删除，请稍候", icon: "none" });
+      return;
+    }
+    if (this.data.analyzing) {
+      wx.showToast({ title: "总结生成中，完成后再删除", icon: "none" });
+      return;
+    }
+    wx.showModal({
+      title: "删除本次深度面试？",
+      content: "将删除面试记录及已关联的简历原文件，操作不可恢复。",
+      confirmText: "确认删除",
+      confirmColor: "#dc2626",
+      success: async ({ confirm }) => {
+        if (!confirm || this.data.deleting) return;
+        this.setData({ deleting: true });
+        try {
+          const result = await deleteDeepSession(this.data.interviewId);
+          if (!this.alive) return;
+          if (!result || !result.ok) throw new Error("删除失败，请重试");
+          wx.showToast({ title: "记录已删除", icon: "success" });
+          wx.reLaunch({ url: "/pages/resume/resume" });
+        } catch (e: any) {
+          if (!this.alive) return;
+          this.setData({ deleting: false });
+          showCallError(e, "删除失败，请重试");
+        }
+      },
+    });
   },
 
   onRetry() {

@@ -87,7 +87,16 @@
       <view class="history-score">{{item.score}} 分</view>
     </view>
     <view class="history-question">{{item.questionText}}</view>
-    <view class="history-date">{{item.dateLabel}}</view>
+    <view class="history-bottom">
+      <text class="history-date">{{item.dateLabel}}</text>
+      <button
+        class="history-delete"
+        data-id="{{item._id}}"
+        catchtap="onDeleteItem"
+        hover-class="history-delete-hover"
+        aria-label="删除这条练习记录及云端录音"
+      >删除</button>
+    </view>
   </view>
 
   <view wx:if="{{loading}}" class="muted load-more">加载中…</view>

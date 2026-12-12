@@ -213,6 +213,83 @@ async function it(name, fn) {
     assert.strictEqual(res.pageSize, 10);
   });
 
+  // ------------------------------------------------------------- deletePractice
+  console.log("\ndeletePractice（本人删除 + 音频生命周期）");
+
+  await it("本人记录删除成功且关联音频同步删除", async () => {
+    const { main, state } = loadFunction("deletePractice", { OPENID: "o1" });
+    state.store.practices = [
+      { _id: "r1", openid: "o1", status: "done", audioFileID: "cloud://audio/r1.mp3" },
+    ];
+    const res = await main({ recordId: "r1" });
+    assert.strictEqual(res.ok, true, JSON.stringify(res));
+    assert.strictEqual(res.audioDeleted, true);
+    assert.deepStrictEqual(state.deletedFiles, ["cloud://audio/r1.mp3"]);
+    assert.strictEqual(state.store.practices.length, 0);
+  });
+
+  await it("他人记录不可删除且不触发音频删除", async () => {
+    const { main, state } = loadFunction("deletePractice", { OPENID: "o1" });
+    state.store.practices = [
+      { _id: "r2", openid: "o2", status: "done", audioFileID: "cloud://audio/r2.mp3" },
+    ];
+    const res = await main({ recordId: "r2" });
+    assert.ok(res.error && /权限/.test(res.error), JSON.stringify(res));
+    assert.strictEqual(state.store.practices.length, 1);
+    assert.deepStrictEqual(state.deletedFiles, []);
+  });
+
+  await it("无音频记录可直接删除且不调用存储接口", async () => {
+    const { main, state } = loadFunction("deletePractice", { OPENID: "o1" });
+    state.store.practices = [{ _id: "r3", openid: "o1", status: "done", audioFileID: "" }];
+    const res = await main({ recordId: "r3" });
+    assert.strictEqual(res.ok, true, JSON.stringify(res));
+    assert.strictEqual(res.audioDeleted, false);
+    assert.deepStrictEqual(state.deletedFiles, []);
+    assert.strictEqual(state.store.practices.length, 0);
+  });
+
+  await it("音频删除失败时保留数据库记录供重试", async () => {
+    const { main, state } = loadFunction("deletePractice", { OPENID: "o1" });
+    state.store.practices = [
+      { _id: "r4", openid: "o1", status: "done", audioFileID: "cloud://audio/r4.mp3" },
+    ];
+    state.deleteFileError = true;
+    const res = await main({ recordId: "r4" });
+    assert.ok(res.error && /记录仍保留/.test(res.error), JSON.stringify(res));
+    assert.strictEqual(state.store.practices.length, 1);
+  });
+
+  await it("数据库删除失败返回可读错误且不伪报成功", async () => {
+    const { main, state } = loadFunction("deletePractice", { OPENID: "o1" });
+    state.store.practices = [{ _id: "r5", openid: "o1", status: "done", audioFileID: "" }];
+    state.removeError = true;
+    const res = await main({ recordId: "r5" });
+    assert.strictEqual(res.ok, false, JSON.stringify(res));
+    assert.ok(res.error, JSON.stringify(res));
+    assert.strictEqual(state.store.practices.length, 1);
+  });
+
+  await it("音频已删但数据库失败后可幂等重试", async () => {
+    const { main, state } = loadFunction("deletePractice", { OPENID: "o1" });
+    state.store.practices = [
+      { _id: "r6", openid: "o1", status: "done", audioFileID: "cloud://audio/r6.mp3" },
+    ];
+    state.removeError = true;
+    const first = await main({ recordId: "r6" });
+    assert.strictEqual(first.ok, false, JSON.stringify(first));
+    assert.strictEqual(first.audioDeleted, true, JSON.stringify(first));
+    assert.ok(/直接重试/.test(first.error), JSON.stringify(first));
+    assert.strictEqual(state.store.practices.length, 1);
+
+    state.removeError = false;
+    state.deleteFileNotFound = true;
+    const retry = await main({ recordId: "r6" });
+    assert.strictEqual(retry.ok, true, JSON.stringify(retry));
+    assert.strictEqual(retry.audioDeleted, true, JSON.stringify(retry));
+    assert.strictEqual(state.store.practices.length, 0);
+  });
+
   // -------------------------------------------------------------- getQuestions
   console.log("\ngetQuestions（limit 收敛）");
 

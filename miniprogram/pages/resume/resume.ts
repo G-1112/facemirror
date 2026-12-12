@@ -16,6 +16,7 @@ import {
   genDeepQuestions,
   createDeepSession,
   updateDeepSession,
+  deleteResumeFile,
   showCallError,
   errorText,
 } from "../../utils/api";
@@ -181,6 +182,7 @@ Page({
     errorMsg: "",
     loadFailed: false,
     interviewId: "",
+    resumeFileID: "",
     navigating: false,
   },
 
@@ -268,7 +270,22 @@ Page({
     });
   },
 
+  /** 清理未绑定会话的本人文件；失败如实返回，绝不把调用异常当成已删除。 */
+  async cleanupResumeFile(fileID: string): Promise<boolean> {
+    if (!fileID) return true;
+    try {
+      await deleteResumeFile(fileID);
+      return true;
+    } catch (e: any) {
+      console.warn("[resume] 原文件清理失败:", errorText(e, "请稍后重试"));
+      return false;
+    }
+  },
+
   async uploadAndParse(file: any) {
+    const previousFileID = this.data.resumeFileID || "";
+    const boundInterviewID = this.data.interviewId || "";
+    let uploadedFileID = "";
     this.setData({ uploading: true, parsing: false, errorMsg: "", loadFailed: false, fileName: file.name });
     this.armWatchdog("uploading", 60000);
     try {
@@ -285,29 +302,55 @@ Page({
         cloudPath: `resumes/${openid}/${Date.now()}-${file.name}`,
         filePath: file.path,
       });
-
-      if (!this.alive) return;
+      uploadedFileID = upload.fileID;
+      if (!this.alive) {
+        await this.cleanupResumeFile(uploadedFileID);
+        return;
+      }
+      // 解析成功前不覆盖旧 fileID：失败时旧简历仍可继续使用，新文件则走清理。
       this.setData({ uploading: false, parsing: true });
       this.armWatchdog("parsing", 90000);
 
-      const { resume } = await parseResume({ fileID: upload.fileID });
-      if (!this.alive) return;
+      const { resume } = await parseResume({ fileID: uploadedFileID });
+      if (!this.alive) {
+        await this.cleanupResumeFile(uploadedFileID);
+        return;
+      }
 
       if (!resume) {
-        this.setData({ parsing: false, errorMsg: "简历解析未返回结果，请重试", loadFailed: true });
+        const cleaned = await this.cleanupResumeFile(uploadedFileID);
+        if (!this.alive) return;
+        this.setData({
+          parsing: false,
+          errorMsg: `简历解析未返回结果，请重试${cleaned ? "" : "；原文件自动清理失败，请稍后重试"}`,
+          loadFailed: true,
+        });
         return;
+      }
+
+      // 未建会话时的重复上传不再留下上一份孤儿文件；已建会话的历史文件由
+      // deepSession.resumeFileIDs 统一追踪，在删除会话时一并清理。
+      let oldCleanupFailed = false;
+      if (previousFileID && previousFileID !== uploadedFileID && !boundInterviewID) {
+        oldCleanupFailed = !(await this.cleanupResumeFile(previousFileID));
+        if (!this.alive) {
+          await this.cleanupResumeFile(uploadedFileID);
+          return;
+        }
       }
 
       this.setData({
         parsing: false,
         resume,
+        resumeFileID: uploadedFileID,
         resumeView: toResumeView(resume),
         resumeWarnings: (resume.parseWarnings || []).slice(0, 5),
         parseMode: resume.parseMode || "ai",
         editSummary: resume.summary || "",
         editSkills: this.joinSkills(resume),
         step: "review",
-        loadFailed: false,
+        errorMsg: oldCleanupFailed ? "上一份旧简历自动清理失败，请稍后重试" : "",
+        loadFailed: oldCleanupFailed,
       });
 
       // 规则兜底解析时必须明确提示用户「AI 不可用，请仔细核对」
@@ -320,8 +363,14 @@ Page({
         });
       }
     } catch (e: any) {
+      const cleaned = uploadedFileID ? await this.cleanupResumeFile(uploadedFileID) : true;
       if (!this.alive) return;
-      this.setData({ uploading: false, parsing: false, errorMsg: errorText(e, "简历解析失败"), loadFailed: true });
+      this.setData({
+        uploading: false,
+        parsing: false,
+        errorMsg: errorText(e, "简历解析失败") + (cleaned ? "" : "；原文件自动清理失败，请稍后重试"),
+        loadFailed: true,
+      });
       showCallError(e, "简历解析失败");
     } finally {
       this.clearWatchdog();
@@ -458,7 +507,7 @@ Page({
       // 先建会话（跨页状态载体）
       let interviewId = this.data.interviewId;
       if (!interviewId) {
-        const created = await createDeepSession();
+        const created = await createDeepSession(this.data.resumeFileID);
         if (!created || !created.interviewId) throw new Error("创建面试会话失败");
         interviewId = created.interviewId;
         if (!this.alive) return;
@@ -504,7 +553,13 @@ Page({
       }
 
       // 保存到云端会话
-      await updateDeepSession({ interviewId, resume, job: this.data.job, questions });
+      await updateDeepSession({
+        interviewId,
+        resume,
+        resumeFileID: this.data.resumeFileID,
+        job: this.data.job,
+        questions,
+      });
       if (!this.alive) return;
 
       this.setData({
