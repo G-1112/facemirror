@@ -457,6 +457,17 @@ async function it(name, fn) {
     assert.ok(res.ok, JSON.stringify(res));
   });
 
+  // 2026-12-13 收紧：未知错误码（参数/权限/逻辑异常）不再 fail-open
+  await it("★未知错误码（47001）→ 阻断写入，不放行未检测内容", async () => {
+    const { main, state } = loadFunction("updateTranscript", { OPENID: "o1" });
+    state.store.practices = [{ _id: "r4", openid: "o1", status: "asr_done", transcript: "" }];
+    state.msgSecError = "47001";
+    const res = await main({ recordId: "r4", transcript: "正常作答但检测异常" });
+    assert.ok(res.error, "未知错误应返回错误：" + JSON.stringify(res));
+    const rec = state.store.practices.find((p) => p._id === "r4");
+    assert.strictEqual(rec.transcript, "", "未检测内容不应写入");
+  });
+
   await it("★检测正常且判定违规 → 仍然拒绝（降级不得放过违规）", async () => {
     const { main, state } = loadFunction("updateTranscript", { OPENID: "o1" });
     state.store.practices = [{ _id: "r3", openid: "o1", status: "asr_done", transcript: "" }];

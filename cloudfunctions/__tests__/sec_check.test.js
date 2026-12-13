@@ -8,8 +8,8 @@
 //
 // 本测试验证 sec-check.js 的核心契约：
 //   ① 判定为 risky（违规）→ **必须抛错**，绝不放行（微信 UGC 审核硬要求）
-//   ② 检测服务不可用且错误码可降级 → 放行 + degraded=true + 带原因
-//   ③ 检测服务不可用且错误码不可降级 → 仍应放行但记录原因（不阻断用户）
+//   ② 检测服务不可用且错误码在白名单 → 放行 + degraded=true + 带原因
+//   ③ 检测服务不可用但错误码未知（参数/权限/逻辑异常）→ **默认阻断**（2026-12-13 收紧）
 //   ④ strict 模式 → 一律抛错（fail-close）
 //   ⑤ 空文本 → 直接放行，不调接口
 //   ⑥ 自己抛的「违规」错误不得被误判成「服务不可用」而降级
@@ -223,8 +223,8 @@ async function main() {
     }
   }
 
-  // ── 场景 8：不可降级错误码也放行（但记录原因） ──────────────────────
-  console.log("\n场景 8：未知错误码（如 47001）→ 放行但记录原因");
+  // ── 场景 8：未知错误码默认阻断（2026-12-13 收紧）────────────────────
+  console.log("\n场景 8：未知错误码（如 47001）→ 默认阻断，不再 fail-open");
   {
     const { mod } = loadSecCheck({ mode: "throwNonDegradable" });
     let threw = null;
@@ -234,9 +234,32 @@ async function main() {
     } catch (e) {
       threw = e;
     }
+    check("抛出了错误（不静默放行）", !!threw, JSON.stringify(r));
+    check(
+      "文案含「暂不可用」",
+      threw && threw.message.indexOf("暂不可用") >= 0,
+      threw && threw.message
+    );
+    check(
+      "★错误消息里带上了真实原因（47001）",
+      threw && threw.message.indexOf("47001") >= 0,
+      threw && threw.message
+    );
+  }
+
+  // ── 场景 8b：白名单仍降级（回归：收紧不能把平台故障也堵死）──────────
+  console.log("\n场景 8b：白名单错误码仍降级（收紧边界）");
+  {
+    const { mod } = loadSecCheck({ mode: "throw", errCode: "61010" });
+    let threw = null;
+    let r = null;
+    try {
+      r = await mod.checkText("正常作答", { openid: "o1" });
+    } catch (e) {
+      threw = e;
+    }
     check("不抛错", !threw, threw && threw.message);
-    check("标记 degraded=true", r && r.degraded === true, JSON.stringify(r));
-    check("reason 里带上了 47001", r && r.reason.indexOf("47001") >= 0, r && r.reason);
+    check("degraded=true", r && r.degraded === true, JSON.stringify(r));
   }
 
   // ── 场景 9：content 长度截断到 2500 ────────────────────────────────
@@ -247,17 +270,16 @@ async function main() {
     check("传给接口的 content 长度 = 2500", calls[0] && calls[0].content.length === 2500, String(calls[0] && calls[0].content.length));
   }
 
-  // ── 场景 10：三份副本必须一致（云函数不能跨目录 require） ──────────
-  console.log("\n场景 10：★三份 sec-check.js 副本必须完全一致");
+  // ── 场景 10：五份副本必须一致（云函数不能跨目录 require） ──────────
+  console.log("\n场景 10：★五份 sec-check.js 副本必须完全一致");
   {
     const fs = require("fs");
-    const files = ["asr", "genQuestions", "updateTranscript"].map(
-      (d) => path.join(__dirname, "..", d, "sec-check.js")
-    );
+    const dirs = ["asr", "genQuestions", "parseResume", "updateTranscript", "genDeepQuestions"];
+    const files = dirs.map((d) => path.join(__dirname, "..", d, "sec-check.js"));
     const contents = files.map((f) => fs.readFileSync(f, "utf8"));
     const same = contents.every((c) => c === contents[0]);
-    check("asr / genQuestions / updateTranscript 三份副本内容一致", same, "副本已漂移");
-    check("三份文件都存在", contents.length === 3, String(contents.length));
+    check("asr / genQuestions / parseResume / updateTranscript / genDeepQuestions 五份副本内容一致", same, "副本已漂移");
+    check("五份文件都存在", contents.length === 5, String(contents.length));
   }
 
   console.log("\n" + "=".repeat(52));
