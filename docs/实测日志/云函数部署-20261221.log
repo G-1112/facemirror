@@ -1,0 +1,181 @@
+CLI      : D:\tools\微信web开发者工具\cli.bat
+PROJECT  : E:\葛铭坤\26传智\团队赛\微信小程序\facemirror
+ENV      : cloudbase-d1g6atosn49a1b532
+FUNCTIONS: 7 -> genQuestions, deletePractice, updateTranscript, asr, parseResume, genDeepQuestions, deepSession
+
+[1/7] 部署 genQuestions
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names genQuestions --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+    ┌──────────────┬─────────┬────────────┬───────────┐
+    │ (index)      │ success │ filesCount │ packSize  │
+    ├──────────────┼─────────┼────────────┼───────────┤
+    │ genQuestions │ true    │ 7          │ '31.4 KB' │
+    └──────────────┴─────────┴────────────┴───────────┘
+    [stderr] [1221/224208.105:ERROR:third_party\crashpad\crashpad\util\win\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)
+    - initialize
+    
+    (node:9704) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+    (Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)
+    √ IDE server has started, listening on http://127.0.0.1:23995
+    - deploy cloudfunctions
+    - fetching cloud env list
+    - [genQuestions] Fetching info of cloudfunction genQuestions
+    √ [genQuestions] cloudfunction genQuestions exists in the cloud, will update it
+    - [genQuestions] upload cloud function genQuestions - preparing
+    √ [genQuestions] upload cloud function genQuestions - deploy
+    √ deploy cloudfunctions
+[2/7] 部署 deletePractice
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names deletePractice --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+    ┌────────────────┬─────────┬────────────┬───────────┐
+    │ (index)        │ success │ filesCount │ packSize  │
+    ├────────────────┼─────────┼────────────┼───────────┤
+    │ deletePractice │ true    │ 3          │ '19.6 KB' │
+    └────────────────┴─────────┴────────────┴───────────┘
+    [stderr] [1221/224233.075:ERROR:third_party\crashpad\crashpad\util\win\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)
+    - initialize
+    
+    (node:2960) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+    (Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)
+    √ IDE server has started, listening on http://127.0.0.1:23995
+    - deploy cloudfunctions
+    - fetching cloud env list
+    - [deletePractice] Fetching info of cloudfunction deletePractice
+    √ [deletePractice] cloudfunction deletePractice exists in the cloud, will update it
+    - [deletePractice] upload cloud function deletePractice - preparing
+    √ [deletePractice] upload cloud function deletePractice - deploy
+    √ deploy cloudfunctions
+[3/7] 部署 updateTranscript
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names updateTranscript --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+    ┌──────────────────┬─────────┬────────────┬───────────┐
+    │ (index)          │ success │ filesCount │ packSize  │
+    ├──────────────────┼─────────┼────────────┼───────────┤
+    │ updateTranscript │ true    │ 5          │ '23.9 KB' │
+    └──────────────────┴─────────┴────────────┴───────────┘
+    [stderr] [1221/224250.449:ERROR:third_party\crashpad\crashpad\util\win\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)
+    - initialize
+    
+    (node:30680) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+    (Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)
+    √ IDE server has started, listening on http://127.0.0.1:23995
+    - deploy cloudfunctions
+    - fetching cloud env list
+    - [updateTranscript] Fetching info of cloudfunction updateTranscript
+    √ [updateTranscript] cloudfunction updateTranscript exists in the cloud, will update it
+    - [updateTranscript] upload cloud function updateTranscript - preparing
+    √ [updateTranscript] upload cloud function updateTranscript - deploy
+    √ deploy cloudfunctions
+[4/7] 部署 asr
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names asr --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+    ┌─────────┬─────────┬────────────┬───────────┐
+    │ (index) │ success │ filesCount │ packSize  │
+    ├─────────┼─────────┼────────────┼───────────┤
+    │ asr     │ true    │ 5          │ '28.5 KB' │
+    └─────────┴─────────┴────────────┴───────────┘
+    [stderr] [1221/224308.576:ERROR:third_party\crashpad\crashpad\util\win\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)
+    - initialize
+    
+    (node:10364) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+    (Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)
+    √ IDE server has started, listening on http://127.0.0.1:23995
+    - deploy cloudfunctions
+    - fetching cloud env list
+    - [asr] Fetching info of cloudfunction asr
+    √ [asr] cloudfunction asr exists in the cloud, will update it
+    - [asr] upload cloud function asr - preparing
+    √ [asr] upload cloud function asr - deploy
+    √ deploy cloudfunctions
+[5/7] 部署 parseResume
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names parseResume --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+    ┌─────────────┬─────────┬────────────┬───────────┐
+    │ (index)     │ success │ filesCount │ packSize  │
+    ├─────────────┼─────────┼────────────┼───────────┤
+    │ parseResume │ true    │ 7          │ '33.4 KB' │
+    └─────────────┴─────────┴────────────┴───────────┘
+    [stderr] [1221/224327.458:ERROR:third_party\crashpad\crashpad\util\win\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)
+    - initialize
+    
+    (node:31660) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+    (Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)
+    √ IDE server has started, listening on http://127.0.0.1:23995
+    - deploy cloudfunctions
+    - fetching cloud env list
+    - [parseResume] Fetching info of cloudfunction parseResume
+    √ [parseResume] cloudfunction parseResume exists in the cloud, will update it
+    - [parseResume] upload cloud function parseResume - preparing
+    √ [parseResume] upload cloud function parseResume - deploy
+    √ deploy cloudfunctions
+[6/7] 部署 genDeepQuestions
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names genDeepQuestions --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+    ┌──────────────────┬─────────┬────────────┬───────────┐
+    │ (index)          │ success │ filesCount │ packSize  │
+    ├──────────────────┼─────────┼────────────┼───────────┤
+    │ genDeepQuestions │ true    │ 7          │ '32.3 KB' │
+    └──────────────────┴─────────┴────────────┴───────────┘
+    [stderr] [1221/224348.884:ERROR:third_party\crashpad\crashpad\util\win\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)
+    - initialize
+    
+    (node:24824) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+    (Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)
+    √ IDE server has started, listening on http://127.0.0.1:23995
+    - deploy cloudfunctions
+    - fetching cloud env list
+    - [genDeepQuestions] Fetching info of cloudfunction genDeepQuestions
+    √ [genDeepQuestions] cloudfunction genDeepQuestions exists in the cloud, will update it
+    - [genDeepQuestions] upload cloud function genDeepQuestions - preparing
+    √ [genDeepQuestions] upload cloud function genDeepQuestions - deploy
+    √ deploy cloudfunctions
+[7/7] 部署 deepSession
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names deepSession --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+    ┌─────────────┬─────────┬────────────┬───────────┐
+    │ (index)     │ success │ filesCount │ packSize  │
+    ├─────────────┼─────────┼────────────┼───────────┤
+    │ deepSession │ true    │ 6          │ '27.8 KB' │
+    └─────────────┴─────────┴────────────┴───────────┘
+    [stderr] [1221/224406.092:ERROR:third_party\crashpad\crashpad\util\win\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)
+    - initialize
+    
+    (node:39124) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+    (Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)
+    √ IDE server has started, listening on http://127.0.0.1:23995
+    - deploy cloudfunctions
+    - fetching cloud env list
+    - [deepSession] Fetching info of cloudfunction deepSession
+    √ [deepSession] cloudfunction deepSession exists in the cloud, will update it
+    - [deepSession] upload cloud function deepSession - preparing
+    √ [deepSession] upload cloud function deepSession - deploy
+    √ deploy cloudfunctions
+
+部署成功： genQuestions, deletePractice, updateTranscript, asr, parseResume, genDeepQuestions, deepSession
+部署失败： 无
+
+[核对] 云端函数列表：
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions list --env cloudbase-d1g6atosn49a1b532 --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror
+    * analyze
+    * analyzeJob
+    * asr
+    * deepAnalyze
+    * deepSession
+    * deletePractice
+    * finalize
+    * genDeepQuestions
+    * genQuestions
+    * getHistory
+    * getPractice
+    * getQuestions
+    * getWxacode
+    * login
+    * parseResume
+    * quizDraw
+    * quizScore
+    * submitPractice
+    * updateTranscript
+    [stderr] [1221/224424.201:ERROR:third_party\crashpad\crashpad\util\win\registration_protocol_win.cc:136] TransactNamedPipe: 有更多数据可用。 (0xEA)
+    - initialize
+    
+    (node:30320) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+    (Use `微信开发者工具 --trace-deprecation ...` to show where the warning was created)
+    √ IDE server has started, listening on http://127.0.0.1:23995
+    - query cloudfunctions list
+    - fetching cloudfunctions list
+    √ query cloudfunctions list
+
+[手动必做] 云开发控制台 → 云函数 → asr / analyze → 超时时间改 60s，并截图取证
