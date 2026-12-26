@@ -128,7 +128,7 @@ async function createAsrTask(url) {
     EngineModelType: "16k_zh",
     ChannelNum: 1,
     ResTextFormat: 3, // 词级别时间戳
-    SourceType: 1, // URL
+    SourceType: 0, // URL：腾讯云 ASR 约定 0=音频 URL，1=本地数据 base64（必须传 Data）
     Url: url,
   });
   const taskId = createRes.Data && createRes.Data.TaskId;
@@ -145,7 +145,7 @@ async function pollAsrTask(taskId, budgetMs = POLL_BUDGET_MS) {
     await sleep(POLL_INTERVAL_MS);
     const statusRes = await client.DescribeTaskStatus({ TaskId: taskId });
     const status = statusRes.Data && statusRes.Data.Status;
-    if (status === 2) return { done: true, result: statusRes.Data.Result }; // 成功
+    if (status === 2) return { done: true, result: statusRes.Data }; // 成功（保留 Result + ResultDetail）
     if (status === 3) throw new Error("ASR 识别失败");
   }
   return { done: false, result: null }; // 尚未完成，交给客户端下次续查
@@ -184,6 +184,17 @@ function parseAsrResult(result) {
     }
   }
   if (buf.trim()) sentences.push({ text: buf, start: start || 0, end: end || 0 });
+  // 腾讯云 DescribeTaskStatus 标准返回：Data.Result 为整段文本，Data.ResultDetail 为句级时间戳
+  if (!sentences.length) {
+    const detail = parsed.ResultDetail || parsed.resultDetail || [];
+    for (const s of detail) {
+      const text = s.FinalSentence || s.SliceSentence || "";
+      if (!text) continue;
+      const startSec = Number(s.StartMs || 0) / 1000;
+      const endSec = Number(s.EndMs || 0) / 1000;
+      sentences.push({ text, start: startSec, end: endSec });
+    }
+  }
   return { transcript, sentences };
 }
 
