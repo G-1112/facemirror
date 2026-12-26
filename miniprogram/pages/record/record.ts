@@ -466,7 +466,14 @@ Page({
       wx.showToast({ title: reason, icon: "none", duration: 3000 });
       this.setData({ status: "editing", transcript: res.transcript || "", asrReason: reason, showEditor: true });
     } else {
-      await this.runAnalyze(recordId);
+      // 识别成功也先停在确认页：让用户核对/修正转写文本，再点「确认并生成报告」
+      wx.showToast({ title: "识别完成，请核对转写内容", icon: "none", duration: 2000 });
+      this.setData({
+        status: "editing",
+        transcript: res.transcript,
+        asrReason: "",
+        showEditor: true,
+      });
     }
   },
 

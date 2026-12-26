@@ -60,6 +60,9 @@
     <view class="muted" wx:if="{{!transcript && !asrReason}}">
       录音不可用时，可直接输入或粘贴你的作答内容，同样能生成评估报告
     </view>
+    <view class="muted" wx:if="{{transcript && !asrReason}}">
+      请核对以上语音转写内容，可直接修改；确认无误后点「确认并生成报告」
+    </view>
     <textarea
       class="transcript-editor"
       value="{{transcript}}"
