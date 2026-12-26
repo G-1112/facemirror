@@ -1,10 +1,10 @@
 CLI      : D:\tools\微信web开发者工具\cli.bat
-PROJECT  : E:\葛铭坤\26传智\团队赛\微信小程序\facemirror
+PROJECT  : <PROJECT_ROOT>\团队赛\微信小程序\facemirror
 ENV      : cloudbase-d1g6atosn49a1b532
 FUNCTIONS: 7 -> genQuestions, deletePractice, updateTranscript, asr, parseResume, genDeepQuestions, deepSession
 
 [1/7] 部署 genQuestions
-  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names genQuestions --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names genQuestions --project <PROJECT_ROOT>\团队赛\微信小程序\facemirror --remote-npm-install
     ┌──────────────┬─────────┬────────────┬───────────┐
     │ (index)      │ success │ filesCount │ packSize  │
     ├──────────────┼─────────┼────────────┼───────────┤
@@ -24,7 +24,7 @@ FUNCTIONS: 7 -> genQuestions, deletePractice, updateTranscript, asr, parseResume
     √ [genQuestions] upload cloud function genQuestions - deploy
     √ deploy cloudfunctions
 [2/7] 部署 deletePractice
-  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names deletePractice --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names deletePractice --project <PROJECT_ROOT>\团队赛\微信小程序\facemirror --remote-npm-install
     ┌────────────────┬─────────┬────────────┬───────────┐
     │ (index)        │ success │ filesCount │ packSize  │
     ├────────────────┼─────────┼────────────┼───────────┤
@@ -44,7 +44,7 @@ FUNCTIONS: 7 -> genQuestions, deletePractice, updateTranscript, asr, parseResume
     √ [deletePractice] upload cloud function deletePractice - deploy
     √ deploy cloudfunctions
 [3/7] 部署 updateTranscript
-  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names updateTranscript --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names updateTranscript --project <PROJECT_ROOT>\团队赛\微信小程序\facemirror --remote-npm-install
     ┌──────────────────┬─────────┬────────────┬───────────┐
     │ (index)          │ success │ filesCount │ packSize  │
     ├──────────────────┼─────────┼────────────┼───────────┤
@@ -64,7 +64,7 @@ FUNCTIONS: 7 -> genQuestions, deletePractice, updateTranscript, asr, parseResume
     √ [updateTranscript] upload cloud function updateTranscript - deploy
     √ deploy cloudfunctions
 [4/7] 部署 asr
-  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names asr --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names asr --project <PROJECT_ROOT>\团队赛\微信小程序\facemirror --remote-npm-install
     ┌─────────┬─────────┬────────────┬───────────┐
     │ (index) │ success │ filesCount │ packSize  │
     ├─────────┼─────────┼────────────┼───────────┤
@@ -84,7 +84,7 @@ FUNCTIONS: 7 -> genQuestions, deletePractice, updateTranscript, asr, parseResume
     √ [asr] upload cloud function asr - deploy
     √ deploy cloudfunctions
 [5/7] 部署 parseResume
-  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names parseResume --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names parseResume --project <PROJECT_ROOT>\团队赛\微信小程序\facemirror --remote-npm-install
     ┌─────────────┬─────────┬────────────┬───────────┐
     │ (index)     │ success │ filesCount │ packSize  │
     ├─────────────┼─────────┼────────────┼───────────┤
@@ -104,7 +104,7 @@ FUNCTIONS: 7 -> genQuestions, deletePractice, updateTranscript, asr, parseResume
     √ [parseResume] upload cloud function parseResume - deploy
     √ deploy cloudfunctions
 [6/7] 部署 genDeepQuestions
-  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names genDeepQuestions --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names genDeepQuestions --project <PROJECT_ROOT>\团队赛\微信小程序\facemirror --remote-npm-install
     ┌──────────────────┬─────────┬────────────┬───────────┐
     │ (index)          │ success │ filesCount │ packSize  │
     ├──────────────────┼─────────┼────────────┼───────────┤
@@ -124,7 +124,7 @@ FUNCTIONS: 7 -> genQuestions, deletePractice, updateTranscript, asr, parseResume
     √ [genDeepQuestions] upload cloud function genDeepQuestions - deploy
     √ deploy cloudfunctions
 [7/7] 部署 deepSession
-  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names deepSession --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror --remote-npm-install
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions deploy --env cloudbase-d1g6atosn49a1b532 --names deepSession --project <PROJECT_ROOT>\团队赛\微信小程序\facemirror --remote-npm-install
     ┌─────────────┬─────────┬────────────┬───────────┐
     │ (index)     │ success │ filesCount │ packSize  │
     ├─────────────┼─────────┼────────────┼───────────┤
@@ -148,7 +148,7 @@ FUNCTIONS: 7 -> genQuestions, deletePractice, updateTranscript, asr, parseResume
 部署失败： 无
 
 [核对] 云端函数列表：
-  $ D:\tools\微信web开发者工具\cli.bat cloud functions list --env cloudbase-d1g6atosn49a1b532 --project E:\葛铭坤\26传智\团队赛\微信小程序\facemirror
+  $ D:\tools\微信web开发者工具\cli.bat cloud functions list --env cloudbase-d1g6atosn49a1b532 --project <PROJECT_ROOT>\团队赛\微信小程序\facemirror
     * analyze
     * analyzeJob
     * asr
