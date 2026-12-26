@@ -124,7 +124,7 @@ AppID             : wx5f84fd45875f4924
 ### 3.1 用脚本部署（推荐，可复现）
 
 ```bash
-cd "E:\葛铭坤\26传智\团队赛\微信小程序\facemirror"
+cd "<PROJECT_ROOT>"
 
 # 先干跑看命令对不对（不会上传）
 python scripts/deploy_cloud.py

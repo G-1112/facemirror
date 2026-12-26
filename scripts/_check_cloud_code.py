@@ -12,7 +12,7 @@ import zipfile
 
 sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
 
-REPO = r"E:\葛铭坤\26传智\团队赛\微信小程序\facemirror"
+REPO = r"<PROJECT_ROOT>"
 
 URLS = {
     "analyze": "https://function-codes-1258016615.cos.ap-guangzhou.myqcloud.com/%2F1498932176/lam-j56oae3n/%24LATEST/3f77bdf6-cd63-4c28-97c6-bf7e3f5e4f80/analyze.zip?q-sign-algorithm=sha1&q-ak=AKIDBBuNZU8VbQyEDvMVO0LOAfsoTryoRnsg&q-sign-time=1794800478%3B1794804078&q-key-time=1794800478%3B1794804078&q-header-list=host&q-url-param-list=&q-signature=f4fe28541b0c202cb11cc02359dda4f7d2ef447c",
