@@ -56,7 +56,8 @@
   <!-- 人工修正转写 -->
   <view wx:if="{{showEditor && status === 'editing'}}" class="card">
     <view class="section-title">确认转写文本（可修正）</view>
-    <view class="muted" wx:if="{{!transcript}}">
+    <view class="muted" wx:if="{{asrReason}}" style="color:#c0392b;margin-bottom:8rpx;">{{asrReason}}</view>
+    <view class="muted" wx:if="{{!transcript && !asrReason}}">
       录音不可用时，可直接输入或粘贴你的作答内容，同样能生成评估报告
     </view>
     <textarea

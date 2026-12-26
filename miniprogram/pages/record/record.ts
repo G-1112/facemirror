@@ -40,6 +40,7 @@ Page({
     remainingText: "",
     recordId: "",
     transcript: "",
+    asrReason: "",
     showEditor: false,
   },
 
@@ -424,7 +425,7 @@ Page({
     let waitMs = 2000;
     // 修复：原先 ASR 期间 status 一直停留在 "uploading"，
     // 页面文案始终显示「上传录音中…」，与实际阶段不符（transcribing 是死状态）。
-    this.setData({ status: "transcribing" });
+    this.setData({ status: "transcribing", asrReason: "" });
 
     try {
       for (let i = 0; i < 16; i++) {
@@ -452,12 +453,18 @@ Page({
     if (!this.alive) return; // 页面已卸载
     if (!res || res.status === "asr_running") {
       wx.showToast({ title: "识别超时，可手动输入", icon: "none" });
-      this.setData({ status: "editing", transcript: (res && res.transcript) || "", showEditor: true });
+      this.setData({
+        status: "editing",
+        transcript: (res && res.transcript) || "",
+        asrReason: "语音识别超过 60 秒仍未完成，已转为手动输入；请检查网络后重试或查看云函数日志",
+        showEditor: true,
+      });
       return;
     }
     if (res.needManual || !res.transcript) {
-      wx.showToast({ title: (res && res.reason) || "语音识别未返回结果，请手动输入", icon: "none", duration: 3000 });
-      this.setData({ status: "editing", transcript: res.transcript || "", showEditor: true });
+      const reason = (res && res.reason) || "语音识别未返回结果，请手动输入";
+      wx.showToast({ title: reason, icon: "none", duration: 3000 });
+      this.setData({ status: "editing", transcript: res.transcript || "", asrReason: reason, showEditor: true });
     } else {
       await this.runAnalyze(recordId);
     }

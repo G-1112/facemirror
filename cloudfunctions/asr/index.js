@@ -97,8 +97,16 @@ const POLL_BUDGET_MS = 12000; // 预留时间给创建任务与写库，避免�
 let _asrClientCache = null;
 
 function asrClient() {
-  const secretId = process.env.TENCENT_SECRET_ID;
-  const secretKey = process.env.TENCENT_SECRET_KEY;
+  const secretId =
+    process.env.TENCENT_SECRET_ID ||
+    process.env.TENCENTCLOUD_SECRET_ID ||
+    process.env.TENCENT_ASR_SECRET_ID ||
+    process.env.ASR_SECRET_ID;
+  const secretKey =
+    process.env.TENCENT_SECRET_KEY ||
+    process.env.TENCENTCLOUD_SECRET_KEY ||
+    process.env.TENCENT_ASR_SECRET_KEY ||
+    process.env.ASR_SECRET_KEY;
   if (!secretId || !secretKey) return null;
   // 性能修复（B-06）：SDK client 在热容器内复用，避免每次轮询都 require + new
   if (_asrClientCache) return _asrClientCache;
