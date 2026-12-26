@@ -207,6 +207,7 @@ exports.main = async (event) => {
   let transcript = "";
   let sentences = [];
   let needManual = false;
+  let asrReason = "";
 
   try {
     // 复用已有任务 ID（续查），否则创建新任务
@@ -220,6 +221,7 @@ exports.main = async (event) => {
       if (!taskId) {
         // 未配置腾讯云凭证 → mock：空转写，走人工输入
         needManual = true;
+        asrReason = "未配置腾讯云 ASR 凭证（TENCENT_SECRET_ID / TENCENT_SECRET_KEY），已转为人工输入";
       } else {
         await db.collection("practices").doc(recordId).update({ data: { asrTaskId: taskId } });
       }
@@ -266,11 +268,13 @@ exports.main = async (event) => {
       }
     }
   } catch (e) {
-    console.warn("ASR failed:", e.message);
+    // 记录完整错误堆栈，便于在云函数日志中定位凭证/权限/网络等真实原因
+    console.warn("ASR failed:", (e && e.stack) || e);
     // 内容违规：不落库，直接回传原因。
     // （内容安全检测**不可用**已在上方降级放行，不再走这个分支）
-    if (/违规/.test(e.message || "")) return { error: e.message };
+    if (/违规/.test((e && e.message) || "")) return { error: e.message };
     needManual = true;
+    asrReason = "ASR 识别失败：" + ((e && e.message) || "未知错误");
   }
 
   await db.collection("practices").doc(recordId).update({
@@ -279,8 +283,9 @@ exports.main = async (event) => {
       sentences,
       status: "asr_done",
       needManual,
+      ...(asrReason ? { asrReason } : {}),
     },
   });
 
-  return { status: "asr_done", transcript, needManual };
+  return { status: "asr_done", transcript, needManual, ...(asrReason ? { reason: asrReason } : {}) };
 };

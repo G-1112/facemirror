@@ -427,7 +427,7 @@ Page({
     this.setData({ status: "transcribing" });
 
     try {
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 16; i++) {
         // 修复（2026-10-26 状态机核查）：循环内原先不查 alive。
         // 页面卸载后循环仍会继续调云函数（最多 8 次）→ 白烧配额，
         // 且每轮都会触发一次 errMsg 报错刷屏。
@@ -456,6 +456,7 @@ Page({
       return;
     }
     if (res.needManual || !res.transcript) {
+      wx.showToast({ title: (res && res.reason) || "语音识别未返回结果，请手动输入", icon: "none", duration: 3000 });
       this.setData({ status: "editing", transcript: res.transcript || "", showEditor: true });
     } else {
       await this.runAnalyze(recordId);
