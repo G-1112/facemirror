@@ -229,7 +229,19 @@ exports.main = async (event) => {
       if (!taskId) {
         // 未配置腾讯云凭证 → mock：空转写，走人工输入
         needManual = true;
-        asrReason = "未配置腾讯云 ASR 凭证（TENCENT_SECRET_ID / TENCENT_SECRET_KEY），已转为人工输入";
+        const hasId = !!(
+          process.env.TENCENT_SECRET_ID ||
+          process.env.TENCENTCLOUD_SECRET_ID ||
+          process.env.TENCENT_ASR_SECRET_ID ||
+          process.env.ASR_SECRET_ID
+        );
+        const hasKey = !!(
+          process.env.TENCENT_SECRET_KEY ||
+          process.env.TENCENTCLOUD_SECRET_KEY ||
+          process.env.TENCENT_ASR_SECRET_KEY ||
+          process.env.ASR_SECRET_KEY
+        );
+        asrReason = `未配置腾讯云 ASR 凭证（TENCENT_SECRET_ID / TENCENT_SECRET_KEY）：SecretId ${hasId ? "已读取" : "未读取"}、SecretKey ${hasKey ? "已读取" : "未读取"}，请在 asr 云函数配置中填好并保存后重试`;
       } else {
         await db.collection("practices").doc(recordId).update({ data: { asrTaskId: taskId } });
       }
